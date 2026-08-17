@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>Multi Browser Screen</title>
+
+<style>
+
+*{
+  box-sizing:border-box;
+}
+
+html,
+body{
+
+  margin:0;
+  padding:0;
+
+  width:100%;
+  min-height:100%;
+
+  background:#000;
+
+  color:#fff;
+
+  font-family:Arial,sans-serif;
+}
+
+
+/* =========================
+   TOP BAR
+========================= */
+
+.topbar{
+
+  position:sticky;
+
+  top:0;
+
+  z-index:1000;
+
+  height:45px;
+
+  background:#111827;
+
+  display:flex;
+
+  align-items:center;
+
+  justify-content:space-between;
+
+  padding:0 8px;
+
+  font-size:13px;
+}
+
+.back{
+
+  border:0;
+
+  background:#ef4444;
+
+  color:#fff;
+
+  padding:7px 12px;
+
+  border-radius:6px;
+
+  cursor:pointer;
+
+  font-size:13px;
+}
+
+
+/* =========================
+   MESSAGE
+========================= */
+
+#message{
+
+  display:none;
+
+  position:fixed;
+
+  top:55px;
+
+  left:50%;
+
+  transform:translateX(-50%);
+
+  z-index:2000;
+
+  width:90%;
+
+  max-width:420px;
+
+  padding:14px;
+
+  background:#16a34a;
+
+  color:#fff;
+
+  border-radius:10px;
+
+  text-align:center;
+
+  font-size:14px;
+
+  font-weight:bold;
+
+  box-shadow:
+    0 5px 20px rgba(0,0,0,.5);
+}
+
+
+/* =========================
+   GRID
+   ALWAYS 2 SCREENS
+========================= */
+
+#grid{
+
+  width:100%;
+
+  display:grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap:2px;
+
+  padding:2px;
+
+  background:#000;
+}
+
+
+/* =========================
+   SCREEN
+   1 : 1 SQUARE
+========================= */
+
+.screen{
+
+  position:relative;
+
+  width:100%;
+
+  aspect-ratio:1 / 1;
+
+  background:#fff;
+
+  overflow:hidden;
+}
+
+
+/* =========================
+   IFRAME
+========================= */
+
+.screen iframe{
+
+  position:absolute;
+
+  top:0;
+  left:0;
+
+  width:100%;
+  height:100%;
+
+  border:0;
+
+  background:#fff;
+
+  display:block;
+}
+
+
+/* =========================
+   SCREEN NUMBER
+========================= */
+
+.number{
+
+  position:absolute;
+
+  top:4px;
+
+  left:4px;
+
+  z-index:20;
+
+  padding:4px 7px;
+
+  background:rgba(0,0,0,.75);
+
+  color:#fff;
+
+  border-radius:4px;
+
+  font-size:10px;
+
+  pointer-events:none;
+}
+
+
+/* =========================
+   ERROR
+========================= */
+
+#error{
+
+  display:none;
+
+  min-height:80vh;
+
+  align-items:center;
+
+  justify-content:center;
+
+  text-align:center;
+
+  padding:20px;
+}
+
+
+/* =========================
+   MOBILE
+   STILL 2 SCREENS
+========================= */
+
+@media(max-width:600px){
+
+  #grid{
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+    gap:2px;
+
+    padding:2px;
+
+  }
+
+  .screen{
+
+    aspect-ratio:1 / 1;
+
+  }
+
+}
+
+
+/* =========================
+   VERY SMALL SCREEN
+   STILL 2 COLUMNS
+========================= */
+
+@media(max-width:320px){
+
+  #grid{
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+  }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- =========================
+     TOP BAR
+========================= -->
+
+<div class="topbar">
+
+  <span id="info">
+    Multi Browser
+  </span>
+
+  <span id="timer">
+    Timer OFF
+  </span>
+
+  <button
+    class="back"
+    onclick="goBack()"
+  >
+    ← Back
+  </button>
+
+</div>
+
+
+<!-- =========================
+     MESSAGE
+========================= -->
+
+<div id="message">
+  Page refresh ho raha hai...
+</div>
+
+
+<!-- =========================
+     GRID
+========================= -->
+
+<div id="grid"></div>
+
+
+<!-- =========================
+     ERROR
+========================= -->
+
+<div id="error">
+
+  <div>
+
+    <h2>
+      URL nahi mila
+    </h2>
+
+    <p>
+      Index page se dobara START karein.
+    </p>
+
+  </div>
+
+</div>
+
+
+<script>
+
+
+/* =========================
+   GET PARAMETERS
+========================= */
+
+const params =
+  new URLSearchParams(
+    window.location.search
+  );
+
+
+/* =========================
+   URL
+========================= */
+
+let webURL =
+  params.get("url");
+
+
+if(!webURL){
+
+  webURL =
+    sessionStorage.getItem(
+      "webURL"
+    );
+
+}
+
+
+/* =========================
+   SCREEN COUNT
+========================= */
+
+const screenCount =
+  parseInt(
+
+    params.get("screens") ||
+
+    sessionStorage.getItem(
+      "screenCount"
+    ) ||
+
+    "2"
+
+  );
+
+
+/* =========================
+   TIMER
+========================= */
+
+const refreshTime =
+  parseInt(
+
+    params.get("timer") ||
+
+    sessionStorage.getItem(
+      "refreshTimer"
+    ) ||
+
+    "0"
+
+  );
+
+
+let remaining =
+  refreshTime;
+
+
+/* =========================
+   PROXY URL
+========================= */
+
+function getProxyURL(){
+
+  return (
+
+    "proxy.php?url=" +
+
+    encodeURIComponent(
+      webURL
+    )
+
+  );
+
+}
+
+
+/* =========================
+   CREATE SCREENS
+========================= */
+
+function createScreens(){
+
+  if(!webURL){
+
+    showError();
+
+    return;
+
+  }
+
+
+  const grid =
+    document.getElementById(
+      "grid"
+    );
+
+
+  grid.innerHTML =
+    "";
+
+
+  document.getElementById(
+    "info"
+  ).innerText =
+
+    screenCount +
+    " Browser Screens";
+
+
+  /*
+   * Create screens
+   *
+   * CSS automatically:
+   * 2 screens per row
+   */
+
+  for(
+    let i = 1;
+    i <= screenCount;
+    i++
+  ){
+
+    /* SCREEN */
+
+    const box =
+      document.createElement(
+        "div"
+      );
+
+
+    box.className =
+      "screen";
+
+
+    /* NUMBER */
+
+    const number =
+      document.createElement(
+        "div"
+      );
+
+
+    number.className =
+      "number";
+
+
+    number.innerText =
+      "Browser " + i;
+
+
+    /* IFRAME */
+
+    const iframe =
+      document.createElement(
+        "iframe"
+      );
+
+
+    /*
+     * Original URL proxy ke through
+     */
+
+    iframe.src =
+      getProxyURL();
+
+
+    iframe.setAttribute(
+      "allow",
+      "autoplay; fullscreen; picture-in-picture"
+    );
+
+
+    iframe.setAttribute(
+      "allowfullscreen",
+      ""
+    );
+
+
+    iframe.setAttribute(
+      "loading",
+      "eager"
+    );
+
+
+    /*
+     * Add
+     */
+
+    box.appendChild(
+      number
+    );
+
+    box.appendChild(
+      iframe
+    );
+
+    grid.appendChild(
+      box
+    );
+
+  }
+
+}
+
+
+/* =========================
+   REFRESH MESSAGE
+========================= */
+
+function showRefreshMessage(){
+
+  const message =
+    document.getElementById(
+      "message"
+    );
+
+
+  message.innerText =
+
+    screenCount +
+    " screens refresh ho rahe hain...";
+
+
+  message.style.display =
+    "block";
+
+
+  setTimeout(
+
+    function(){
+
+      message.style.display =
+        "none";
+
+    },
+
+    4000
+
+  );
+
+}
+
+
+/* =========================
+   REFRESH PAGES
+========================= */
+
+function refreshPages(){
+
+  showRefreshMessage();
+
+
+  const frames =
+    document.querySelectorAll(
+      "#grid iframe"
+    );
+
+
+  const newURL =
+    getProxyURL();
+
+
+  frames.forEach(
+
+    function(frame){
+
+      /*
+       * Stop old page
+       */
+
+      frame.src =
+        "about:blank";
+
+
+      /*
+       * Load again
+       */
+
+      setTimeout(
+
+        function(){
+
+          frame.src =
+            newURL;
+
+        },
+
+        500
+
+      );
+
+    }
+
+  );
+
+}
+
+
+/* =========================
+   TIMER
+========================= */
+
+function startTimer(){
+
+  if(refreshTime <= 0){
+
+    document.getElementById(
+      "timer"
+    ).innerText =
+      "Timer OFF";
+
+    return;
+
+  }
+
+
+  updateTimer();
+
+
+  setInterval(
+
+    function(){
+
+      remaining--;
+
+
+      if(remaining <= 0){
+
+        refreshPages();
+
+
+        remaining =
+          refreshTime;
+
+      }
+
+
+      updateTimer();
+
+    },
+
+    1000
+
+  );
+
+}
+
+
+/* =========================
+   TIMER DISPLAY
+========================= */
+
+function updateTimer(){
+
+  const min =
+    Math.floor(
+      remaining / 60
+    );
+
+
+  const sec =
+    remaining % 60;
+
+
+  document.getElementById(
+    "timer"
+  ).innerText =
+
+    "Refresh " +
+
+    String(min)
+      .padStart(2,"0") +
+
+    ":" +
+
+    String(sec)
+      .padStart(2,"0");
+
+}
+
+
+/* =========================
+   ERROR
+========================= */
+
+function showError(){
+
+  document.getElementById(
+    "grid"
+  ).style.display =
+    "none";
+
+
+  document.getElementById(
+    "error"
+  ).style.display =
+    "flex";
+
+}
+
+
+/* =========================
+   BACK
+========================= */
+
+function goBack(){
+
+  window.location.href =
+    "index.html";
+
+}
+
+
+/* =========================
+   START
+========================= */
+
+if(!webURL){
+
+  showError();
+
+}
+else{
+
+  createScreens();
+
+  startTimer();
+
+}
+
+</script>
+
+</body>
+
+</html>

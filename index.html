@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="hi">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi Browser</title>
+
+<style>
+*{
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:#111827;
+  color:#fff;
+  font-family:Arial,sans-serif;
+}
+
+.container{
+  width:100%;
+  max-width:500px;
+  margin:auto;
+  padding:20px;
+}
+
+h2{
+  text-align:center;
+  margin-bottom:25px;
+}
+
+label{
+  display:block;
+  margin-top:15px;
+  margin-bottom:6px;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  border:0;
+  border-radius:7px;
+  font-size:15px;
+  outline:none;
+}
+
+button{
+  width:100%;
+  margin-top:20px;
+  padding:13px;
+  border:0;
+  border-radius:7px;
+  background:#2563eb;
+  color:#fff;
+  font-size:16px;
+  font-weight:bold;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Multi Browser</h2>
+
+<label>Website / YouTube Link</label>
+
+<input
+  type="url"
+  id="url"
+  placeholder="https://example.com/"
+>
+
+<label>Kitni Screens?</label>
+
+<input
+  type="number"
+  id="screens"
+  value="2"
+  min="1"
+  max="20"
+>
+
+<label>Refresh Timer (seconds)</label>
+
+<input
+  type="number"
+  id="timer"
+  value="0"
+  min="0"
+>
+
+<button onclick="start()">
+START
+</button>
+
+</div>
+
+<script>
+
+function start(){
+
+  const url =
+    document.getElementById("url")
+    .value
+    .trim();
+
+  const screens =
+    parseInt(
+      document.getElementById("screens").value
+    ) || 2;
+
+  const timer =
+    parseInt(
+      document.getElementById("timer").value
+    ) || 0;
+
+  if(!url){
+
+    alert("URL enter karein.");
+
+    return;
+  }
+
+  try{
+
+    new URL(url);
+
+  }
+  catch(e){
+
+    alert("Valid URL enter karein.");
+
+    return;
+  }
+
+  sessionStorage.setItem(
+    "webURL",
+    url
+  );
+
+  sessionStorage.setItem(
+    "screenCount",
+    screens
+  );
+
+  sessionStorage.setItem(
+    "refreshTimer",
+    timer
+  );
+
+  window.location.href =
+    "screen.html?url=" +
+    encodeURIComponent(url) +
+    "&screens=" +
+    screens +
+    "&timer=" +
+    timer;
+}
+
+</script>
+
+</body>
+</html>
